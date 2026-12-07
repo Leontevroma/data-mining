@@ -1,0 +1,41 @@
+"""
+Запуск всего пайплайна одной командой (требование методички: автоматизация).
+
+    python run_all.py                  # догрузить 1 день данных и пересчитать всё
+    python run_all.py 180              # первичная загрузка истории за 180 дней
+    python run_all.py 180 --dashboard  # то же и сразу открыть дашборд
+
+Шаги выполняются по очереди. Если один шаг завершился ошибкой, дальше не идём.
+Дашборд работает постоянно (это веб-сервер), поэтому по умолчанию он запускается отдельно:
+    python -m streamlit run dashboard.py
+Флаг --dashboard запускает его в конце. Остановить дашборд: Ctrl+C.
+"""
+import os
+import subprocess
+import sys
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+days = args[0] if args else "1"
+open_dashboard = "--dashboard" in sys.argv
+
+STEPS = [
+    ("Сбор данных", ["Sbor-generatcia.py", days]),
+    ("Обработка и признаки", ["features.py"]),
+    ("Обучение и сравнение моделей", ["train.py"]),
+    ("Интерпретация модели", ["interpret.py"]),
+]
+
+for number, (name, command) in enumerate(STEPS, start=1):
+    print(f"\n=== Шаг {number}/{len(STEPS)}: {name} ===")
+    result = subprocess.run([sys.executable] + command)
+    if result.returncode != 0:
+        print(f"\nОстановка: шаг «{name}» завершился с ошибкой.")
+        sys.exit(result.returncode)
+
+print("\nПайплайн выполнен.")
+if open_dashboard:
+    print("Запускаю дашборд (остановить: Ctrl+C)...")
+    subprocess.run([sys.executable, "-m", "streamlit", "run", "dashboard.py"])
+else:
+    print("Дашборд: python -m streamlit run dashboard.py")
