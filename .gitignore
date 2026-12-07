@@ -1,0 +1,11 @@
+# Данные и результаты создаются при запуске пайплайна
+telemetry_coords.json
+telemetry_logs.csv
+data_load_manager.log
+features.csv
+selected_features.json
+model_results.csv
+predictions.csv
+importance.csv
+*.tmp
+__pycache__/
